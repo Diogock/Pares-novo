@@ -284,7 +284,8 @@ pairs-ibra/
 │   └── daily_signals.py
 ├── tests/
 ├── results/                   # (gitignored)
-└── BDR/                       # frente separada: BDRs (lista, ideias e o pacote bdr_models em BDR/src, spec em BDR/MODELOS.md); src/pairs_ibra não importa nada dela
+├── BDR/                       # frente separada: BDRs (lista, ideias e o pacote bdr_models em BDR/src, spec em BDR/MODELOS.md); src/pairs_ibra não importa nada dela
+└── PREVIC/                    # frente separada: investimentos das EFPC (DI da PREVIC + CDA/cadastro da CVM, pacote previc_data em PREVIC/src, ver PREVIC/README.md); independente de src/pairs_ibra
 ```
 
 ### 7.1 Interfaces-chave

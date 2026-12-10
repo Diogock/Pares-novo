@@ -1,0 +1,44 @@
+# Coleta de dados públicos da PREVIC (e da CVM, para abrir os fundos exclusivos).
+# Caminhos relativos à raiz do repositório.
+name: previc_base
+
+paths:
+  raw_dir: PREVIC/data/raw              # downloads (cache; não versionado)
+  processed_dir: PREVIC/data/processed  # parquet gerado (não versionado)
+
+http:
+  # O gov.br responde 401 a clientes sem User-Agent de navegador e às vezes derruba a conexão.
+  user_agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
+  timeout_s: 120
+  retries: 5
+  backoff_s: 2.0
+
+previc:
+  # API REST do Plone (++api++) do site da PREVIC: lista os arquivos de cada pasta em JSON.
+  api_root: https://www.gov.br/previc/++api++/pt-br/acesso-a-informacao-1/dados-abertos
+  site_root: https://www.gov.br/previc/pt-br/acesso-a-informacao-1/dados-abertos
+  di_folder: demonstrativos-investimentos                         # DI mensal, um arquivo por semestre
+  balancetes_planos_folder: copy_of_balancetes-contabeis/balancetes-de-planos  # cadastro: sigla × CNPB
+  # Anos de balancete baixados para o cadastro (nome da subpasta). Vazio = todos.
+  balancete_years: ["2026", "2025", "2024", "2023", "2022", "2021", "2020"]
+
+cvm:
+  # Composição e Diversificação das Aplicações (CDA) dos fundos, mensal.
+  cda_url: https://dados.cvm.gov.br/dados/FI/DOC/CDA/DADOS/cda_fi_{yyyymm}.zip
+  cda_hist_url: https://dados.cvm.gov.br/dados/FI/DOC/CDA/DADOS/HIST/cda_fi_{yyyy}.zip
+
+lookthrough:
+  max_depth: 8          # níveis de fundo dentro de fundo
+  min_weight: 1.0e-9    # frações menores que isso são descartadas na propagação
+
+fundos:
+  # Ficha dos fundos pelo CNPJ (tudo CVM, sem API da ANBIMA). Ver previc_data/fundos.py.
+  registro_url: https://dados.cvm.gov.br/dados/FI/CAD/DADOS/registro_fundo_classe.zip
+  cad_fi_url: https://dados.cvm.gov.br/dados/FI/CAD/DADOS/cad_fi.csv
+  extrato_url: https://dados.cvm.gov.br/dados/FI/DOC/EXTRATO/DADOS/extrato_fi_{yyyy}.csv
+  extrato_years: 5          # anos de extrato lidos (o mais recente de cada CNPJ vale)
+  inf_diario_url: https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/inf_diario_fi_{yyyymm}.zip
+  inf_diario_hist_url: https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/HIST/inf_diario_fi_{yyyy}.zip
+  return_windows: [12, 24, 36]
+  returns_end: auto         # AAAAMM, ou auto = último mês completo
+  refresh_months: 2         # meses mais recentes rebaixados sempre (a CVM republica)

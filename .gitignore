@@ -23,3 +23,8 @@ results/
 # modelos BDR
 BDR/results/
 BDR/data/raw/
+
+# PREVIC
+PREVIC/data/raw/
+PREVIC/data/processed/
+PREVIC/data/dashboard/
