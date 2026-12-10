@@ -24,6 +24,14 @@ python PREVIC/scripts/export_dashboard.py                # CSVs do dashboard
 A primeira rodada baixa cerca de 2 GB e leva uns 10 minutos (o gov.br derruba conexões; o
 download tenta de novo sozinho). As seguintes usam o cache em `PREVIC/data/raw/` e levam ~2 min.
 
+## Dashboard
+
+`PREVIC/dashboard/index.html` é a página do dashboard (Claude, tipo "Data"), com as abas Visão
+geral, Planos, Fundos (ficha CVM/ANBIMA, taxas e retornos, com filtros por EFPC, nível, tipo,
+classe ANBIMA e busca) e Ações via fundos. Os dados são os quatro CSVs de `export_dashboard.py`,
+anexados ao dashboard. Para atualizar: rodar `build_previc.py` e `export_dashboard.py` e
+substituir os arquivos em Fontes (ou pedir ao Claude para reenviar).
+
 ## Fontes
 
 | Dado | Onde | Observação |
@@ -79,6 +87,8 @@ confidenciais). Em dez/2025, 98% do valor em fundos exclusivos foi identificado.
 
 ## Ressalvas
 
+- O CNPJ dos fundos exclusivos só passou a ser informado de fato no DI em jul/2021 (de ~25% para
+  ~70% do valor em cotas). Antes disso, exclusivo × aberto não é confiável.
 - O DI tem cerca de 6 meses de defasagem: o 2º semestre de 2025 saiu em jun/2026.
 - A CDA permite adiar a divulgação de posições (confidencialidade). Elas aparecem no resíduo.
 - Retornos são da cota (líquidos de taxas) até o último mês completo, não até a data do DI.
