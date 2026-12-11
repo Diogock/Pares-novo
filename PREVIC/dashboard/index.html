@@ -1,0 +1,746 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .pv { display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .pv-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .pv-lede { margin: var(--cds-gap-xs) 0 0; color: var(--color-fg-muted); max-width: 60rem; }
+  .pv-lede b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .pv-bar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; }
+  .pv-field { display: flex; flex-direction: column; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-width: 10rem; flex: 0 1 16rem; }
+  .pv-field input { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 10px; }
+  .pv-btn { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 12px; cursor: pointer; }
+  .pv-tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); overflow-x: auto; }
+  .pv-tab { font: inherit; background: none; border: none; border-bottom: 2px solid transparent; padding: 8px 12px; color: var(--color-fg-muted); cursor: pointer; white-space: nowrap; }
+  .pv-tab[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); }
+  .pv-section { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+  .pv-section[hidden] { display: none; }
+  .pv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--cds-gap-md); }
+  .pv-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); position: relative; min-width: 0; }
+  .pv-card h2, .pv-card h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+  .pv-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+  .pv-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+  .pv-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: var(--cds-gap-md); }
+  .pv-chart { position: relative; min-height: 260px; width: 100%; }
+  .pv-chart svg { display: block; width: 100%; }
+  .pv-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .pv-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); }
+  .pv-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .pv-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .pv-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 8px 10px; font-size: var(--cds-font-size-caption); color: var(--color-fg); z-index: 5; min-width: 12rem; }
+  .pv-tip div { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+  .pv-tip .muted { color: var(--cds-text-secondary); }
+  .pv-tablewrap { overflow: auto; max-height: 34rem; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+  .pv-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .pv-table th { position: sticky; top: 0; background: var(--color-panel); text-align: left; font-weight: var(--cds-font-weight-medium); padding: 8px 10px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; cursor: pointer; user-select: none; }
+  .pv-table th.num, .pv-table td.num { text-align: right; }
+  .pv-table th[aria-sort="ascending"]::after { content: " ▲"; }
+  .pv-table th[aria-sort="descending"]::after { content: " ▼"; }
+  .pv-table td { padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .pv-table tbody tr:hover { background: var(--color-panel); }
+  .pv-table tr.pv-click { cursor: pointer; }
+  .pv-table td.wrap { min-width: 16rem; white-space: normal; }
+  .pv-table td.nowrap { white-space: nowrap; }
+  .pv-small { display: block; color: var(--color-fg-muted); }
+  .pv-neg { color: var(--color-bad); }
+  .pv-warn { color: var(--color-warn); }
+  .pv-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+  .pv-error { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+  .pv details { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .pv details li { margin-bottom: 4px; }
+  @media print { .pv-tabs, .pv-bar { display: none; } .pv-section + .pv-section { break-before: page; } .pv-tablewrap { max-height: none; } }
+</style>
+
+<div class="pv">
+  <header id="topo">
+    <h1 class="pv-title">Investimentos das EFPC</h1>
+    <p class="pv-lede" id="lede"><span data-draw="lede-nome">—</span>, em <span data-draw="lede-data">—</span>: <b data-draw="lede-total" data-source="kpis" data-field="total_bi" data-row="0">—</b> investidos, com <b data-draw="lede-excl" data-source="kpis" data-field="pct_fundos_exclusivos" data-row="0">—</b> em fundos exclusivos e <b data-draw="lede-tp" data-source="kpis" data-field="pct_titulos_publicos" data-row="0">—</b> em títulos públicos na carteira própria.</p>
+  </header>
+
+  <div class="pv-bar" id="filtro-efpc">
+    <label class="pv-field">Entidade (EFPC)
+      <select class="dash-select" data-draw="sel-efpc" data-source="ranking" aria-label="Entidade"></select>
+    </label>
+    <button class="pv-btn" type="button" id="limpar-efpc">Todas as EFPC</button>
+  </div>
+
+  <nav class="pv-tabs" role="tablist" aria-label="Seções">
+    <button class="pv-tab" role="tab" type="button" data-tab="geral" aria-selected="true">Visão geral</button>
+    <button class="pv-tab" role="tab" type="button" data-tab="planos" aria-selected="false">Planos</button>
+    <button class="pv-tab" role="tab" type="button" data-tab="fundos" aria-selected="false">Fundos</button>
+    <button class="pv-tab" role="tab" type="button" data-tab="acoes" aria-selected="false">Ações via fundos</button>
+  </nav>
+
+  <!-- VISÃO GERAL -->
+  <section class="pv-section" id="geral" role="tabpanel">
+    <div class="pv-cards">
+      <div class="pv-card" id="card-total" data-embeddable>
+        <h2>Total investido</h2>
+        <p class="pv-sub">Último DI disponível</p>
+        <div class="pv-big dash-skeleton" data-draw="k-total" data-source="kpis" data-field="total_bi" data-row="0">—</div>
+      </div>
+      <div class="pv-card" id="card-planos" data-embeddable>
+        <h2>Planos</h2>
+        <p class="pv-sub">Inclui o PGA de cada entidade</p>
+        <div class="pv-big dash-skeleton" data-draw="k-planos" data-source="kpis" data-field="n_planos" data-row="0">—</div>
+      </div>
+      <div class="pv-card" id="card-excl" data-embeddable>
+        <h2>Em fundos exclusivos</h2>
+        <p class="pv-sub">% do total; abertos na aba Fundos</p>
+        <div class="pv-big dash-skeleton" data-draw="k-excl" data-source="kpis" data-field="pct_fundos_exclusivos" data-row="0">—</div>
+      </div>
+      <div class="pv-card" id="card-acoes" data-embeddable>
+        <h2>Ações na carteira própria</h2>
+        <p class="pv-sub">% do total, sem ticker no DI</p>
+        <div class="pv-big dash-skeleton" data-draw="k-acoes" data-source="kpis" data-field="pct_acoes" data-row="0">—</div>
+      </div>
+    </div>
+
+    <div class="pv-grid2">
+      <div class="pv-card" id="card-alocacao" data-embeddable>
+        <h3>Alocação por tipo de ativo</h3>
+        <p class="pv-sub">R$ bilhões e % do total, último mês</p>
+        <div class="pv-chart" data-draw="ch-aloc" data-source="aloc_atual"></div>
+      </div>
+      <div class="pv-card" id="card-evolucao" data-embeddable>
+        <h3>Evolução mensal</h3>
+        <p class="pv-sub">R$ bilhões por tipo de ativo, desde jan/2020. Até jun/2021 o DI quase não trazia o CNPJ dos fundos exclusivos, então a maior parte deles aparece como fundo aberto.</p>
+        <div class="pv-chart" data-draw="ch-evol" data-source="evolucao"></div>
+        <div class="pv-legend" data-draw="leg-evol"></div>
+      </div>
+    </div>
+
+    <div class="pv-card" id="card-ranking">
+      <h3>Ranking das EFPC</h3>
+      <p class="pv-sub">Último mês. Clique numa linha para filtrar a página pela entidade; clique no cabeçalho para ordenar.</p>
+      <div class="pv-tablewrap">
+        <table class="pv-table" id="tb-ranking" data-sort-table="ranking" data-source="ranking" data-row-key="sg_efpc">
+          <thead><tr>
+            <th data-field="sg_efpc" data-sort="sg_efpc">EFPC</th>
+            <th class="num" data-field="total_bi" data-sort="total_bi">Total (R$ bi)</th>
+            <th class="num" data-field="pct_fundos_exclusivos" data-sort="pct_fundos_exclusivos">Fundos exclusivos</th>
+            <th class="num" data-field="pct_fundos_abertos" data-sort="pct_fundos_abertos">Fundos abertos</th>
+            <th class="num" data-field="pct_titulos_publicos" data-sort="pct_titulos_publicos">Títulos públicos</th>
+            <th class="num" data-field="pct_acoes" data-sort="pct_acoes">Ações</th>
+            <th class="num" data-field="pct_credito_privado" data-sort="pct_credito_privado">Crédito privado</th>
+            <th class="num" data-field="pct_imoveis" data-sort="pct_imoveis">Imóveis</th>
+            <th class="num" data-field="pct_emprestimos_participantes" data-sort="pct_emprestimos_participantes">Empréstimos</th>
+            <th class="num" data-field="n_planos" data-sort="n_planos">Planos</th>
+          </tr></thead>
+          <tbody data-draw="tb-ranking"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLANOS -->
+  <section class="pv-section" id="planos" role="tabpanel" hidden>
+    <div class="pv-card" id="card-planos-tabela">
+      <h3>Planos da seleção</h3>
+      <p class="pv-sub">R$ milhões no último mês do DI. Modalidade e situação vêm do balancete de planos.</p>
+      <div class="pv-bar">
+        <label class="pv-field">Modalidade
+          <select class="dash-select" data-draw="sel-modal" data-source="planos" aria-label="Modalidade"></select>
+        </label>
+        <p class="pv-note" data-draw="planos-count">—</p>
+      </div>
+      <div class="pv-tablewrap">
+        <table class="pv-table" id="tb-planos" data-sort-table="planos" data-source="planos" data-row-key="plano">
+          <thead><tr>
+            <th data-field="plano" data-sort="plano">Plano (EFPC · CNPB)</th>
+            <th data-field="modalidade" data-sort="modalidade">Modalidade</th>
+            <th data-field="situacao" data-sort="situacao">Situação</th>
+            <th class="num" data-field="total" data-sort="total">Total</th>
+            <th class="num" data-field="fundos_exclusivos" data-sort="fundos_exclusivos">Fundos exclusivos</th>
+            <th class="num" data-field="fundos_abertos" data-sort="fundos_abertos">Fundos abertos</th>
+            <th class="num" data-field="titulos_publicos" data-sort="titulos_publicos">Títulos públicos</th>
+            <th class="num" data-field="acoes" data-sort="acoes">Ações</th>
+            <th class="num" data-field="credito_privado" data-sort="credito_privado">Crédito privado</th>
+            <th class="num" data-field="imoveis" data-sort="imoveis">Imóveis</th>
+            <th class="num" data-field="emprestimos_participantes" data-sort="emprestimos_participantes">Empréstimos</th>
+            <th class="num" data-field="outros" data-sort="outros">Outros</th>
+          </tr></thead>
+          <tbody data-draw="tb-planos"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- FUNDOS -->
+  <section class="pv-section" id="fundos" role="tabpanel" hidden>
+    <div class="pv-bar" id="filtros-fundos">
+      <label class="pv-field">Nível
+        <select class="dash-select" data-draw="sel-nivel" data-source="fundos" aria-label="Nível"></select>
+      </label>
+      <label class="pv-field">Tipo de fundo
+        <select class="dash-select" data-draw="sel-tipo" data-source="fundos" aria-label="Tipo de fundo"></select>
+      </label>
+      <label class="pv-field">Classe ANBIMA
+        <select class="dash-select" data-draw="sel-anbima" data-source="fundos" aria-label="Classe ANBIMA"></select>
+      </label>
+      <label class="pv-field">Buscar (fundo, gestor ou CNPJ)
+        <input type="search" id="busca-fundo" placeholder="ex.: Itaú, 12.345.678" autocomplete="off">
+      </label>
+      <button class="pv-btn" type="button" id="limpar-fundos">Limpar filtros</button>
+    </div>
+
+    <div class="pv-cards">
+      <div class="pv-card" id="card-f-n"><h2>Fundos na seleção</h2><p class="pv-sub">Linhas EFPC × fundo</p>
+        <div class="pv-big dash-skeleton" data-draw="f-n" data-source="fundos_resumo" data-field="n_linhas" data-row="0">—</div></div>
+      <div class="pv-card" id="card-f-total"><h2>Valor investido</h2><p class="pv-sub">R$ bilhões das EFPC nesses fundos</p>
+        <div class="pv-big dash-skeleton" data-draw="f-total" data-source="fundos_resumo" data-field="valor_bi" data-row="0">—</div></div>
+      <div class="pv-card" id="card-f-ret"><h2>Retorno 12 meses</h2><p class="pv-sub">Médio, ponderado pelo valor</p>
+        <div class="pv-big dash-skeleton" data-draw="f-ret" data-source="fundos_resumo" data-field="ret_12m_pond" data-row="0">—</div></div>
+      <div class="pv-card" id="card-f-taxa"><h2>Taxa de administração</h2><p class="pv-sub">Média ponderada, % a.a.</p>
+        <div class="pv-big dash-skeleton" data-draw="f-taxa" data-source="fundos_resumo" data-field="taxa_adm_pond" data-row="0">—</div></div>
+    </div>
+
+    <div class="pv-card" id="card-fundos-tabela">
+      <h3>Fundos e ficha CVM/ANBIMA</h3>
+      <p class="pv-sub">R$ milhões da EFPC no fundo (soma dos planos). Retornos da cota até <span data-draw="f-dataref">—</span>. Taxas como reportadas à CVM.</p>
+      <p class="pv-note" data-draw="fundos-count">—</p>
+      <div class="pv-tablewrap">
+        <table class="pv-table" id="tb-fundos" data-sort-table="fundos" data-source="fundos" data-row-key="chave">
+          <thead><tr>
+            <th data-field="sg_efpc" data-sort="sg_efpc">EFPC</th>
+            <th data-field="nome" data-sort="nome">Fundo</th>
+            <th data-field="nivel" data-sort="nivel">Nível</th>
+            <th data-field="gestor" data-sort="gestor">Gestor</th>
+            <th data-field="tipo" data-sort="tipo">Tipo</th>
+            <th data-field="classe_anbima" data-sort="classe_anbima">Classe ANBIMA</th>
+            <th class="num" data-field="valor_mi" data-sort="valor_mi">R$ mi</th>
+            <th class="num" data-field="taxa_adm" data-sort="taxa_adm">Taxa adm</th>
+            <th class="num" data-field="taxa_perf" data-sort="taxa_perf">Taxa perf</th>
+            <th class="num" data-field="ret_12m" data-sort="ret_12m">12 meses</th>
+            <th class="num" data-field="ret_24m" data-sort="ret_24m">24 meses</th>
+            <th class="num" data-field="ret_36m" data-sort="ret_36m">36 meses</th>
+            <th data-field="alerta" data-sort="alerta">Alerta</th>
+          </tr></thead>
+          <tbody data-draw="tb-fundos"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- AÇÕES -->
+  <section class="pv-section" id="acoes" role="tabpanel" hidden>
+    <p class="pv-note">Ações à vista dentro dos fundos exclusivos, abertos pela carteira da CVM. As ações da carteira própria (<b data-draw="acoes-propria" data-source="kpis" data-field="acoes_bi" data-row="0">—</b> na seleção) não vêm com ticker no DI e ficam de fora.</p>
+    <div class="pv-grid2">
+      <div class="pv-card" id="card-top-acoes" data-embeddable>
+        <h3>Maiores posições</h3>
+        <p class="pv-sub">R$ milhões, 20 maiores</p>
+        <div class="pv-chart" data-draw="ch-acoes" data-source="acoes_sel" style="min-height:420px"></div>
+      </div>
+      <div class="pv-card" id="card-acoes-tabela">
+        <h3>Todas as ações</h3>
+        <p class="pv-sub">R$ milhões e % do total em ações via fundos</p>
+        <div class="pv-tablewrap">
+          <table class="pv-table" id="tb-acoes" data-sort-table="acoes" data-source="acoes_sel" data-row-key="ticker">
+            <thead><tr>
+              <th data-field="ticker" data-sort="ticker">Ticker</th>
+              <th class="num" data-field="valor_mi" data-sort="valor_mi">R$ mi</th>
+              <th class="num" data-field="pct" data-sort="pct">% das ações</th>
+              <th class="num" data-field="n_efpc" data-sort="n_efpc">EFPC</th>
+            </tr></thead>
+            <tbody data-draw="tb-acoes"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <details id="notas">
+    <summary>Fontes e definições</summary>
+    <ul>
+      <li><b>DI (Demonstrativo de Investimentos)</b>, dados abertos da PREVIC: valor por entidade, plano e tipo de ativo, mensal desde jan/2020. Sai por semestre, com cerca de 6 meses de atraso.</li>
+      <li><b>Fundos exclusivos</b>: cotas com CNPJ no DI. <b>Fundos abertos</b>: cotas sem CNPJ (o DI não identifica). O CNPJ passou a ser informado de fato em jul/2021 (de ~25% para ~70% do valor em cotas); antes disso a divisão entre os dois não é confiável.</li>
+      <li><b>Nível</b>: "Exclusivo (direto)" é o fundo que o plano tem; "Dentro do exclusivo" é um fundo que esse exclusivo tem em carteira, com o valor proporcional à fatia da EFPC. Não some os dois níveis.</li>
+      <li><b>Ficha do fundo</b> pelo CNPJ, nos dados abertos da CVM: tipo, classe CVM e classe ANBIMA (cadastro), gestor, taxas (extrato de informações) e retornos de 12, 24 e 36 meses (cota de fim de mês do informe diário, líquida de taxas).</li>
+      <li><b>Ações via fundos</b>: carteira (CDA) da CVM, aberta fundo dentro de fundo, no mês do DI.</li>
+      <li><b>Alerta</b>: valor provavelmente errado na fonte (taxa acima de 10% a.a. ou retorno anual médio acima de 100%). O dado não foi alterado.</li>
+      <li>Código no repositório: PREVIC/ (previc_data). Para atualizar: build_previc.py e export_dashboard.py, depois substituir os arquivos em Fontes.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  // ---------- utilidades compartilhadas ----------
+  const loc = d3.formatLocale({ decimal: ',', thousands: '.', grouping: [3], currency: ['R$ ', ''] });
+  const GRUPOS = [
+    ['fundos_exclusivos', 'Fundos exclusivos'],
+    ['fundos_abertos', 'Fundos abertos'],
+    ['titulos_publicos', 'Títulos públicos'],
+    ['acoes', 'Ações (carteira própria)'],
+    ['credito_privado', 'Crédito privado'],
+    ['imoveis', 'Imóveis'],
+    ['emprestimos_participantes', 'Empréstimos a participantes'],
+    ['outros', 'Outros'],
+  ];
+  const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  window.PV = {
+    GRUPOS,
+    num,
+    f1: loc.format(',.1f'),
+    f2: loc.format(',.2f'),
+    f0: loc.format(',.0f'),
+    pct: (v) => (v === null || isNaN(v) ? '—' : loc.format(',.1f')(v) + '%'),
+    mes: (s) => { const [y, m] = String(s).split('-'); return `${MESES[Number(m) - 1]}/${y}`; },
+    color: (i) => dash.colors[i % dash.colors.length],
+    sel: () => dash.params().efpc || '',
+    sort: {},
+    clear(el, msg) { el.replaceChildren(); if (msg) { const p = document.createElement('p'); p.className = 'pv-error'; p.textContent = msg; el.append(p); } },
+    statusMsg(st) { return st === 'error' ? 'Não foi possível carregar estes dados.' : null; },
+    cell(tr, text, cls) { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text; tr.append(td); return td; },
+    sortRows(name, rows, defKey, defDir) {
+      const s = PV.sort[name] || { key: defKey, dir: defDir };
+      const k = s.key;
+      const isNum = rows.some((r) => typeof r[k] === 'number');
+      return rows.slice().sort((a, b) => {
+        let x = a[k], y = b[k];
+        if (x === null || x === undefined || x === '') return 1;
+        if (y === null || y === undefined || y === '') return -1;
+        const c = isNum ? x - y : String(x).localeCompare(String(y), 'pt-BR');
+        return s.dir === 'asc' ? c : -c;
+      });
+    },
+  };
+</script>
+
+<script>
+  // ---------- cálculos (ficam visíveis em Fontes) ----------
+  dash.calc('kpis', {
+    title: 'Resumo da seleção',
+    description: 'Total, planos e participação por tipo, no último mês, para a EFPC escolhida (ou todas).',
+    inputs: ['planos'],
+    fn: (planos) => {
+      const efpc = dash.params().efpc || '';
+      const rows = planos.filter((r) => !efpc || r.sg_efpc === efpc);
+      const s = (k) => d3.sum(rows, (r) => Number(r[k]) || 0);
+      const total = s('total');
+      const pct = (k) => (total ? Math.round((1000 * s(k)) / total) / 10 : null);
+      return [{
+        selecao: efpc || 'Todas as EFPC',
+        data_base: rows.length ? rows[0].data_base : null,
+        total_bi: Math.round(total / 100) / 10,
+        n_planos: rows.length,
+        n_efpc: new Set(rows.map((r) => r.sg_efpc)).size,
+        pct_fundos_exclusivos: pct('fundos_exclusivos'),
+        pct_titulos_publicos: pct('titulos_publicos'),
+        pct_acoes: pct('acoes'),
+        acoes_bi: Math.round(s('acoes') / 100) / 10,
+      }];
+    },
+  });
+
+  dash.calc('aloc_atual', {
+    title: 'Alocação por tipo (seleção)',
+    description: 'Soma por tipo de ativo dos planos da seleção no último mês, em R$ bi e % do total.',
+    inputs: ['planos'],
+    fn: (planos) => {
+      const efpc = dash.params().efpc || '';
+      const rows = planos.filter((r) => !efpc || r.sg_efpc === efpc);
+      const grupos = [['fundos_exclusivos', 'Fundos exclusivos'], ['fundos_abertos', 'Fundos abertos'], ['titulos_publicos', 'Títulos públicos'], ['acoes', 'Ações (carteira própria)'], ['credito_privado', 'Crédito privado'], ['imoveis', 'Imóveis'], ['emprestimos_participantes', 'Empréstimos a participantes'], ['outros', 'Outros']];
+      const total = d3.sum(rows, (r) => Number(r.total) || 0);
+      return grupos.map(([k, label]) => {
+        const v = d3.sum(rows, (r) => Number(r[k]) || 0);
+        return { grupo: k, tipo: label, valor_bi: Math.round(v / 100) / 10, pct: total ? Math.round((1000 * v) / total) / 10 : 0 };
+      });
+    },
+  });
+
+  dash.calc('evolucao', {
+    title: 'Evolução mensal (seleção)',
+    description: 'Linhas mensais da EFPC escolhida, ou da soma de todas, em R$ bi por tipo.',
+    inputs: ['alocacao'],
+    fn: (alocacao) => {
+      const efpc = dash.params().efpc || 'TODAS';
+      const grupos = ['fundos_exclusivos', 'fundos_abertos', 'titulos_publicos', 'acoes', 'credito_privado', 'imoveis', 'emprestimos_participantes', 'outros'];
+      return alocacao.filter((r) => r.sg_efpc === efpc).map((r) => {
+        const o = { data_base: r.data_base, total: Math.round(Number(r.total) / 100) / 10 };
+        grupos.forEach((g) => { o[g] = Math.round(Number(r[g]) / 100) / 10; });
+        return o;
+      }).sort((a, b) => (a.data_base < b.data_base ? -1 : 1));
+    },
+  });
+
+  dash.calc('ranking', {
+    title: 'Ranking das EFPC',
+    description: 'Cada EFPC no último mês: total em R$ bi, % por tipo de ativo e número de planos.',
+    inputs: ['planos'],
+    fn: (planos) => {
+      const grupos = ['fundos_exclusivos', 'fundos_abertos', 'titulos_publicos', 'acoes', 'credito_privado', 'imoveis', 'emprestimos_participantes'];
+      return d3.groups(planos, (r) => r.sg_efpc).map(([sg, rows]) => {
+        const total = d3.sum(rows, (r) => Number(r.total) || 0);
+        const o = { sg_efpc: sg, total_bi: Math.round(total / 100) / 10, n_planos: rows.length };
+        grupos.forEach((g) => { o['pct_' + g] = total ? Math.round((1000 * d3.sum(rows, (r) => Number(r[g]) || 0)) / total) / 10 : 0; });
+        return o;
+      }).sort((a, b) => b.total_bi - a.total_bi);
+    },
+  });
+
+  dash.calc('fundos_resumo', {
+    title: 'Resumo dos fundos filtrados',
+    description: 'Contagem, valor e médias ponderadas pelo valor dos fundos que passam nos filtros da aba Fundos.',
+    inputs: ['fundos'],
+    fn: (fundos) => {
+      const p = dash.params();
+      const q = String(p.busca || '').toLowerCase();
+      const qd = q.replace(/\D/g, '');
+      const rows = fundos.filter((r) => (!p.efpc || r.sg_efpc === p.efpc)
+        && (!p.nivel || r.nivel === p.nivel) && (!p.tipo || r.tipo === p.tipo)
+        && (!p.anbima || r.classe_anbima === p.anbima)
+        && (!q || String(r.nome || '').toLowerCase().includes(q) || String(r.gestor || '').toLowerCase().includes(q)
+          || (qd.length >= 4 && String(r.cnpj || '').replace(/\D/g, '').includes(qd))));
+      const pond = (k) => {
+        const ok = rows.filter((r) => r[k] !== null && r[k] !== '' && !isNaN(Number(r[k])) && !r.alerta);
+        const w = d3.sum(ok, (r) => Math.abs(Number(r.valor_mi)));
+        return w ? Math.round((100 * d3.sum(ok, (r) => Math.abs(Number(r.valor_mi)) * Number(r[k]))) / w) / 100 : null;
+      };
+      return [{
+        n_linhas: rows.length,
+        valor_bi: Math.round(d3.sum(rows, (r) => Number(r.valor_mi) || 0) / 100) / 10,
+        ret_12m_pond: pond('ret_12m'),
+        taxa_adm_pond: pond('taxa_adm'),
+      }];
+    },
+  });
+
+  dash.calc('acoes_sel', {
+    title: 'Ações via fundos (seleção)',
+    description: 'Soma por ticker das ações dentro dos fundos exclusivos da EFPC escolhida (ou de todas), em R$ mi.',
+    inputs: ['acoes'],
+    fn: (acoes) => {
+      const efpc = dash.params().efpc || '';
+      const rows = acoes.filter((r) => !efpc || r.sg_efpc === efpc);
+      const total = d3.sum(rows, (r) => Number(r.valor_mi) || 0);
+      return d3.groups(rows, (r) => r.ticker).map(([t, rs]) => {
+        const v = d3.sum(rs, (r) => Number(r.valor_mi) || 0);
+        return { ticker: t, valor_mi: Math.round(v * 10) / 10, pct: total ? Math.round((1000 * v) / total) / 10 : 0, n_efpc: new Set(rs.map((r) => r.sg_efpc)).size };
+      }).filter((r) => Math.abs(r.valor_mi) >= 0.1).sort((a, b) => b.valor_mi - a.valor_mi);
+    },
+  });
+</script>
+
+<script>
+  // ---------- abas, filtros e ordenação (só ouvem e trocam atributos) ----------
+  function abrir(tab) {
+    document.querySelectorAll('.pv-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+    document.querySelectorAll('.pv-section').forEach((s) => { s.hidden = s.id !== tab; });
+    dash.setLink(tab);
+  }
+  document.querySelectorAll('.pv-tab').forEach((b) => b.addEventListener('click', () => abrir(b.dataset.tab)));
+  let antesDeImprimir = null;
+  window.addEventListener('beforeprint', () => {
+    if (antesDeImprimir) return;
+    antesDeImprimir = [...document.querySelectorAll('.pv-section')].map((s) => [s, s.hidden]);
+    antesDeImprimir.forEach(([s]) => { s.hidden = false; });
+  });
+  window.addEventListener('afterprint', () => {
+    (antesDeImprimir || []).forEach(([s, was]) => { s.hidden = was; });
+    antesDeImprimir = null;
+  });
+  const h = (location.hash || '').slice(1);
+  if (['geral', 'planos', 'fundos', 'acoes'].includes(h)) abrir(h);
+
+  document.querySelectorAll('#limpar-efpc').forEach((b) => b.addEventListener('click', () => dash.setParams({ efpc: null })));
+  document.querySelectorAll('#limpar-fundos').forEach((b) => b.addEventListener('click', () => {
+    dash.setParams({ nivel: null, tipo: null, anbima: null, busca: null });
+    document.querySelectorAll('#busca-fundo').forEach((i) => { i.value = ''; });
+  }));
+  let tBusca;
+  document.querySelectorAll('#busca-fundo').forEach((i) => i.addEventListener('input', () => {
+    clearTimeout(tBusca);
+    tBusca = setTimeout(() => dash.setParams({ busca: i.value.trim() || null }), 250);
+  }));
+
+  document.querySelectorAll('table[data-sort-table]').forEach((tb) => {
+    const name = tb.dataset.sortTable;
+    tb.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => {
+      const cur = PV.sort[name];
+      const key = th.dataset.sort;
+      const dir = cur && cur.key === key && cur.dir === 'desc' ? 'asc' : 'desc';
+      PV.sort[name] = { key, dir };
+      tb.querySelectorAll('th[data-sort]').forEach((o) => o.setAttribute('aria-sort', o === th ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'));
+      dash.draw('tb-' + name);
+    }));
+  });
+</script>
+
+<script>
+  // ---------- seletores ----------
+  function opcoes(sel, valores, todos, atual, onPick) {
+    sel.replaceChildren(new Option(todos, ''), ...valores.map((v) => new Option(v, v)));
+    sel.value = atual || '';
+    sel.onchange = () => onPick(sel.value || null);
+  }
+  dash.draw('sel-efpc', (sel) => {
+    const r = dash.data('ranking');
+    const lista = r.status === 'ok' && r.data ? r.data.map((x) => x.sg_efpc) : [];
+    opcoes(sel, lista, 'Todas as EFPC', dash.params().efpc, (v) => dash.setParams({ efpc: v }));
+  });
+  dash.draw('sel-modal', (sel) => {
+    const d = dash.data('planos');
+    const vals = d.status === 'ok' ? [...new Set(d.data.map((r) => r.modalidade).filter(Boolean))].sort() : [];
+    opcoes(sel, vals, 'Todas', dash.params().modalidade, (v) => dash.setParams({ modalidade: v }));
+  });
+  const optFundos = (campo, param, todos) => (sel) => {
+    const d = dash.data('fundos');
+    const vals = d.status === 'ok' ? [...new Set(d.data.map((r) => r[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')) : [];
+    opcoes(sel, vals, todos, dash.params()[param], (v) => dash.setParams({ [param]: v }));
+  };
+  dash.draw('sel-nivel', optFundos('nivel', 'nivel', 'Todos'));
+  dash.draw('sel-tipo', optFundos('tipo', 'tipo', 'Todos'));
+  dash.draw('sel-anbima', optFundos('classe_anbima', 'anbima', 'Todas'));
+</script>
+
+<script>
+  // ---------- frase de abertura e cartões ----------
+  const kpi = (field, fmt) => (el) => {
+    const k = dash.data('kpis');
+    if (k.status !== 'loading') el.classList.remove('dash-skeleton');
+    const v = k.status === 'ok' && k.data && k.data[0] ? k.data[0][field] : null;
+    el.textContent = v === null || v === undefined ? '—' : fmt(v);
+  };
+  dash.draw('lede-nome', kpi('selecao', (v) => v));
+  dash.draw('lede-data', kpi('data_base', (v) => PV.mes(v)));
+  dash.draw('lede-total', kpi('total_bi', (v) => `R$ ${PV.f1(v)} bi`));
+  dash.draw('lede-excl', kpi('pct_fundos_exclusivos', PV.pct));
+  dash.draw('lede-tp', kpi('pct_titulos_publicos', PV.pct));
+  dash.draw('k-total', kpi('total_bi', (v) => `R$ ${PV.f1(v)} bi`));
+  dash.draw('k-planos', kpi('n_planos', (v) => PV.f0(v)));
+  dash.draw('k-excl', kpi('pct_fundos_exclusivos', PV.pct));
+  dash.draw('k-acoes', kpi('pct_acoes', PV.pct));
+  dash.draw('acoes-propria', kpi('acoes_bi', (v) => `R$ ${PV.f1(v)} bi`));
+
+  const fres = (field, fmt) => (el) => {
+    const k = dash.data('fundos_resumo');
+    if (k.status !== 'loading') el.classList.remove('dash-skeleton');
+    const v = k.status === 'ok' && k.data && k.data[0] ? k.data[0][field] : null;
+    el.textContent = v === null || v === undefined ? '—' : fmt(v);
+  };
+  dash.draw('f-n', fres('n_linhas', (v) => PV.f0(v)));
+  dash.draw('f-total', fres('valor_bi', (v) => `R$ ${PV.f1(v)} bi`));
+  dash.draw('f-ret', fres('ret_12m_pond', PV.pct));
+  dash.draw('f-taxa', fres('taxa_adm_pond', (v) => PV.f2(v) + '%'));
+  dash.draw('f-dataref', (el) => {
+    const d = dash.data('fundos');
+    const r = d.status === 'ok' ? d.data.find((x) => x.data_ref_retorno) : null;
+    el.textContent = r ? PV.mes(r.data_ref_retorno) : '—';
+  });
+</script>
+
+<script>
+  // ---------- gráfico: alocação atual (barras horizontais) ----------
+  dash.draw('ch-aloc', (el) => {
+    const d = dash.data('aloc_atual');
+    if (d.status !== 'ok' || !d.data) { PV.clear(el, PV.statusMsg(d.status)); return; }
+    const rows = d.data.filter((r) => r.valor_bi !== 0);
+    el.replaceChildren();
+    const W = el.clientWidth || 360;
+    const rowH = 30;
+    const H = rows.length * rowH + 8;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+      .attr('role', 'img').attr('aria-label', 'Alocação por tipo de ativo em R$ bilhões');
+    const labels = svg.append('g');
+    labels.selectAll('text').data(rows).join('text').attr('x', 0).attr('y', (r, i) => i * rowH + 19).text((r) => r.tipo);
+    let lw = 0;
+    labels.selectAll('text').each(function () { lw = Math.max(lw, this.getComputedTextLength()); });
+    const left = Math.min(lw + 10, W * 0.45);
+    const valW = 96;
+    const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => Math.max(r.valor_bi, 0)) || 1]).range([0, Math.max(W - left - valW, 20)]);
+    svg.append('g').selectAll('rect').data(rows).join('rect')
+      .attr('x', left).attr('y', (r, i) => i * rowH + 6).attr('height', rowH - 12)
+      .attr('width', (r) => Math.max(x(Math.max(r.valor_bi, 0)), 1)).attr('rx', 2)
+      .style('fill', (r) => PV.color(PV.GRUPOS.findIndex((g) => g[0] === r.grupo)));
+    svg.append('g').selectAll('text').data(rows).join('text')
+      .attr('x', (r) => left + x(Math.max(r.valor_bi, 0)) + 6).attr('y', (r, i) => i * rowH + 19)
+      .style('fill', 'var(--color-fg)').text((r) => `${PV.f1(r.valor_bi)} · ${PV.pct(r.pct)}`);
+  });
+
+  // ---------- gráfico: evolução (área empilhada) ----------
+  dash.draw('ch-evol', (el) => {
+    const d = dash.data('evolucao');
+    if (d.status !== 'ok' || !d.data || !d.data.length) { PV.clear(el, PV.statusMsg(d.status)); return; }
+    const rows = d.data.map((r) => ({ ...r, date: new Date(r.data_base + 'T12:00:00Z') }));
+    const keys = PV.GRUPOS.map((g) => g[0]);
+    el.replaceChildren();
+    const W = el.clientWidth || 360;
+    const H = 260;
+    const m = { t: 8, r: 8, b: 24, l: 44 };
+    const stack = d3.stack().keys(keys).value((r, k) => Math.max(r[k] || 0, 0))(rows);
+    const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.date)).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, d3.max(stack[stack.length - 1], (p) => p[1]) || 1]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+      .attr('role', 'img').attr('aria-label', 'Evolução mensal dos investimentos por tipo de ativo, em R$ bilhões');
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((v) => PV.f0(v)))
+      .call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(d3.utcFormat('%Y')))
+      .call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)'));
+    const area = d3.area().x((p) => x(p.data.date)).y0((p) => y(p[0])).y1((p) => y(p[1]));
+    svg.append('g').selectAll('path').data(stack).join('path').attr('d', area).style('fill', (s, i) => PV.color(i)).style('opacity', 0.9);
+    const guide = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
+    const tip = d3.select(el).append('div').attr('class', 'pv-tip').style('display', 'none');
+    const bis = d3.bisector((r) => r.date).center;
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [px] = d3.pointer(ev);
+        const r = rows[bis(rows, x.invert(px))];
+        guide.attr('x1', x(r.date)).attr('x2', x(r.date)).style('display', null);
+        tip.selectAll('*').remove();
+        tip.append('div').append('b').text(PV.mes(r.data_base));
+        PV.GRUPOS.forEach(([k, label], i) => {
+          if (!r[k]) return;
+          const line = tip.append('div');
+          const l = line.append('span');
+          l.append('i').style('display', 'inline-block').style('width', '8px').style('height', '8px').style('margin-right', '6px').style('background', PV.color(i));
+          l.append('span').attr('class', 'muted').text(label);
+          line.append('span').text(PV.f1(r[k]));
+        });
+        const tot = tip.append('div'); tot.append('span').text('Total (R$ bi)'); tot.append('b').text(PV.f1(r.total));
+        const tw = 210;
+        tip.style('display', null).style('left', `${Math.min(Math.max(x(r.date) + 12, 0), W - tw)}px`).style('top', '8px');
+      })
+      .on('pointerleave', () => { tip.style('display', 'none'); guide.style('display', 'none'); });
+  });
+  dash.draw('leg-evol', (el) => {
+    el.replaceChildren(...PV.GRUPOS.map(([, label], i) => {
+      const s = document.createElement('span');
+      const sw = document.createElement('i'); sw.style.background = PV.color(i);
+      s.append(sw, document.createTextNode(label));
+      return s;
+    }));
+  });
+
+  // ---------- gráfico: top ações ----------
+  dash.draw('ch-acoes', (el) => {
+    const d = dash.data('acoes_sel');
+    if (d.status !== 'ok' || !d.data) { PV.clear(el, PV.statusMsg(d.status)); return; }
+    const rows = d.data.slice(0, 20);
+    el.replaceChildren();
+    if (!rows.length) { PV.clear(el, 'Sem ações via fundos exclusivos nesta seleção.'); return; }
+    const W = el.clientWidth || 360;
+    const rowH = 20;
+    const H = rows.length * rowH + 8;
+    const left = 58;
+    const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.valor_mi) || 1]).range([0, Math.max(W - left - 70, 20)]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+      .attr('role', 'img').attr('aria-label', 'Maiores posições em ações via fundos exclusivos, em R$ milhões');
+    const g = svg.selectAll('g').data(rows).join('g').attr('transform', (r, i) => `translate(0,${i * rowH})`);
+    g.append('text').attr('x', 0).attr('y', 14).text((r) => r.ticker);
+    g.append('rect').attr('x', left).attr('y', 4).attr('height', rowH - 7).attr('rx', 2).attr('width', (r) => Math.max(x(Math.max(r.valor_mi, 0)), 1)).style('fill', PV.color(0));
+    g.append('text').attr('x', (r) => left + x(Math.max(r.valor_mi, 0)) + 6).attr('y', 14).style('fill', 'var(--color-fg)').text((r) => PV.f1(r.valor_mi));
+  });
+</script>
+
+<script>
+  // ---------- tabelas ----------
+  dash.draw('tb-ranking', (tb) => {
+    const d = dash.data('ranking');
+    tb.replaceChildren();
+    if (d.status !== 'ok' || !d.data) { if (d.status === 'error') { const tr = tb.insertRow(); PV.cell(tr, 'Não foi possível carregar.', 'pv-error'); } return; }
+    const sel = PV.sel();
+    PV.sortRows('ranking', d.data, 'total_bi', 'desc').forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.className = 'pv-click';
+      tr.dataset.key = encodeURIComponent(r.sg_efpc);
+      if (r.sg_efpc === sel) tr.style.background = 'var(--color-panel)';
+      PV.cell(tr, r.sg_efpc, 'nowrap');
+      PV.cell(tr, PV.f1(r.total_bi), 'num');
+      ['fundos_exclusivos', 'fundos_abertos', 'titulos_publicos', 'acoes', 'credito_privado', 'imoveis', 'emprestimos_participantes']
+        .forEach((g) => PV.cell(tr, PV.pct(r['pct_' + g]), 'num'));
+      PV.cell(tr, PV.f0(r.n_planos), 'num');
+      tr.addEventListener('click', () => dash.setParams({ efpc: r.sg_efpc === sel ? null : r.sg_efpc }));
+      tb.append(tr);
+    });
+  });
+
+  dash.draw('tb-planos', (tb) => {
+    const d = dash.data('planos');
+    tb.replaceChildren();
+    if (d.status !== 'ok') return;
+    const p = dash.params();
+    const rows = d.data.filter((r) => (!p.efpc || r.sg_efpc === p.efpc) && (!p.modalidade || r.modalidade === p.modalidade))
+      .map((r) => { const o = { ...r }; ['total', 'fundos_exclusivos', 'fundos_abertos', 'titulos_publicos', 'acoes', 'credito_privado', 'imoveis', 'emprestimos_participantes', 'outros'].forEach((k) => { o[k] = PV.num(r[k]); }); return o; });
+    const lim = 400;
+    PV.sortRows('planos', rows, 'total', 'desc').slice(0, lim).forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r.plano);
+      PV.cell(tr, r.plano, 'nowrap');
+      PV.cell(tr, r.modalidade || '—');
+      PV.cell(tr, r.situacao || '—');
+      ['total', 'fundos_exclusivos', 'fundos_abertos', 'titulos_publicos', 'acoes', 'credito_privado', 'imoveis', 'emprestimos_participantes', 'outros']
+        .forEach((k) => PV.cell(tr, r[k] === null ? '—' : PV.f1(r[k]), 'num' + (r[k] < 0 ? ' pv-neg' : '')));
+      tb.append(tr);
+    });
+  });
+  dash.draw('planos-count', (el) => {
+    const d = dash.data('planos');
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    const p = dash.params();
+    const n = d.data.filter((r) => (!p.efpc || r.sg_efpc === p.efpc) && (!p.modalidade || r.modalidade === p.modalidade)).length;
+    el.textContent = n > 400 ? `Mostrando os 400 maiores de ${PV.f0(n)} planos. Filtre por EFPC para ver todos.` : `${PV.f0(n)} planos.`;
+  });
+
+  function fundosFiltrados() {
+    const d = dash.data('fundos');
+    if (d.status !== 'ok') return null;
+    const p = dash.params();
+    const q = String(p.busca || '').toLowerCase();
+    const qd = q.replace(/\D/g, '');
+    return d.data.filter((r) => (!p.efpc || r.sg_efpc === p.efpc)
+      && (!p.nivel || r.nivel === p.nivel) && (!p.tipo || r.tipo === p.tipo)
+      && (!p.anbima || r.classe_anbima === p.anbima)
+      && (!q || String(r.nome || '').toLowerCase().includes(q) || String(r.gestor || '').toLowerCase().includes(q)
+        || (qd.length >= 4 && String(r.cnpj || '').replace(/\D/g, '').includes(qd))));
+  }
+  const LIM_F = 300;
+  dash.draw('tb-fundos', (tb) => {
+    tb.replaceChildren();
+    const rows0 = fundosFiltrados();
+    if (!rows0) return;
+    const rows = rows0.map((r) => {
+      const o = { ...r };
+      ['valor_mi', 'taxa_adm', 'taxa_perf', 'ret_12m', 'ret_24m', 'ret_36m'].forEach((k) => { o[k] = PV.num(r[k]); });
+      return o;
+    });
+    PV.sortRows('fundos', rows, 'valor_mi', 'desc').slice(0, LIM_F).forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r.chave);
+      PV.cell(tr, r.sg_efpc, 'nowrap');
+      const td = PV.cell(tr, r.nome || '(sem cadastro na CVM)', 'wrap');
+      const sm = document.createElement('span'); sm.className = 'pv-small'; sm.textContent = r.cnpj; td.append(sm);
+      PV.cell(tr, r.nivel === 'Exclusivo (direto)' ? 'Exclusivo' : 'Dentro do exclusivo', 'nowrap');
+      PV.cell(tr, r.gestor || '—', 'wrap');
+      PV.cell(tr, r.tipo || '—', 'nowrap');
+      PV.cell(tr, r.classe_anbima || '—');
+      PV.cell(tr, PV.f1(r.valor_mi), 'num');
+      PV.cell(tr, r.taxa_adm === null ? '—' : PV.f2(r.taxa_adm) + '%', 'num');
+      PV.cell(tr, r.taxa_perf === null ? '—' : PV.f0(r.taxa_perf) + '%', 'num');
+      ['ret_12m', 'ret_24m', 'ret_36m'].forEach((k) => PV.cell(tr, PV.pct(r[k]), 'num' + (r[k] < 0 ? ' pv-neg' : '')));
+      PV.cell(tr, r.alerta || '', 'pv-warn');
+      tb.append(tr);
+    });
+  });
+  dash.draw('fundos-count', (el) => {
+    const rows = fundosFiltrados();
+    if (!rows) { el.textContent = '—'; return; }
+    el.textContent = rows.length > LIM_F
+      ? `Mostrando ${LIM_F} de ${PV.f0(rows.length)} linhas (as maiores pela ordenação atual). Use os filtros ou a busca para chegar ao resto; o arquivo completo está em Fontes.`
+      : `${PV.f0(rows.length)} linhas.`;
+  });
+
+  dash.draw('tb-acoes', (tb) => {
+    const d = dash.data('acoes_sel');
+    tb.replaceChildren();
+    if (d.status !== 'ok' || !d.data) return;
+    PV.sortRows('acoes', d.data, 'valor_mi', 'desc').slice(0, 500).forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r.ticker);
+      PV.cell(tr, r.ticker, 'nowrap');
+      PV.cell(tr, PV.f1(r.valor_mi), 'num' + (r.valor_mi < 0 ? ' pv-neg' : ''));
+      PV.cell(tr, PV.pct(r.pct), 'num');
+      PV.cell(tr, PV.f0(r.n_efpc), 'num');
+      tb.append(tr);
+    });
+  });
+</script>
